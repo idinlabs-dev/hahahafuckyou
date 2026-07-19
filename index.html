@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEM CORRUPTED - DETEKSI PEMBAJAKAN</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Creepster&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'JetBrains+Mono', monospace;
+            background-color: #050505;
+            overflow-x: hidden;
+        }
+        .horror-font {
+            font-family: 'Creepster', cursive;
+        }
+        /* Efek Scanline CRT */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.06),
+                rgba(0, 255, 0, 0.02),
+                rgba(0, 0, 255, 0.06)
+            );
+            background-size: 100% 4px, 6px 100%;
+            z-index: 999;
+            pointer-events: none;
+        }
+        /* Animasi Glitch Teks */
+        .glitch {
+            position: relative;
+            animation: glitch-skew 1s infinite linear alternate-reverse;
+        }
+        .glitch::before, .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #050505;
+        }
+        .glitch::before {
+            left: 2px;
+            text-shadow: -2px 0 #ff00c1;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim 5s infinite linear alternate-reverse;
+        }
+        .glitch::after {
+            left: -2px;
+            text-shadow: -2px 0 #00fff9, 0 2px #ff00c1;
+            clip: rect(85px, 450px, 140px, 0);
+            animation: glitch-anim2 5s infinite linear alternate-reverse;
+        }
+        @keyframes glitch-anim {
+            0% { clip: rect(15px, 9999px, 66px, 0); }
+            100% { clip: rect(34px, 9999px, 55px, 0); }
+        }
+        @keyframes glitch-anim2 {
+            0% { clip: rect(70px, 9999px, 105px, 0); }
+            100% { clip: rect(12px, 9999px, 85px, 0); }
+        }
+        @keyframes glitch-skew {
+            0% { transform: skew(1deg); }
+            100% { transform: skew(-1deg); }
+        }
+        /* Screen Shake untuk Jumpscare */
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(0px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(2px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(2px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .shake-active {
+            animation: shake 0.15s infinite;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #050505;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ef4444;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="text-gray-300 min-h-screen flex flex-col justify-between selection:bg-red-600 selection:text-white">
+
+    <!-- Efek scanline retro -->
+    <div class="scanlines"></div>
+
+    <!-- Header Warning -->
+    <header class="p-4 border-b border-red-900/50 bg-black/80 sticky top-0 z-50 flex justify-between items-center">
+        <div class="flex items-center space-x-3">
+            <span class="inline-block w-3 h-3 rounded-full bg-red-600 animate-ping"></span>
+            <span class="text-red-500 font-extrabold tracking-widest text-xs md:text-sm">TAMPER_VIOLATION_DETECTED // CODE: 666</span>
+        </div>
+        <div class="text-xs text-gray-500 hidden md:block">
+            IP_LOGGED: <span id="mock-ip" class="text-red-400">192.168.1.1</span>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-4xl w-full mx-auto p-4 md:p-8 flex flex-col justify-center space-y-8 z-10">
+        
+        <!-- Welcome Screen Interaktif (Harus di klik dulu untuk trigger audio) -->
+        <div id="consent-gate" class="bg-black/90 border border-red-500 p-8 rounded-lg shadow-2xl text-center space-y-6">
+            <h1 class="horror-font text-5xl md:text-7xl text-red-600 tracking-wider glitch" data-text="KOK GATEL BANGET?">KOK GATEL BANGET?</h1>
+            <p class="text-sm md:text-md text-gray-400 leading-relaxed">
+                Deteksi modifikasi ilegal terdeteksi pada paket aplikasi. Kami tahu apa yang baru saja kamu coba lakukan di decompiler kamu. Jangan panik, mari kita selesaikan secara kekeluargaan.
+            </p>
+            <div class="p-4 bg-red-950/20 border border-red-900/50 rounded text-left text-xs space-y-1">
+                <p class="text-red-400 font-bold">> Deteksi: Frida Gadget / Xposed / Rooted / Hex-Editing Detected</p>
+                <p class="text-gray-500">> Signature Hash: [MISMATCH] Berbeda dari Play Store!</p>
+                <p class="text-gray-500">> Target: Mencoba mencuri API Key & Logic Aplikasi</p>
+            </div>
+            <button onclick="initializeTrap()" class="w-full py-4 bg-red-700 hover:bg-red-600 text-white font-extrabold rounded-lg tracking-widest shadow-lg hover:shadow-red-500/50 transition-all text-sm uppercase">
+                KLIK SINI UNTUK PERBAIKI APLIKASI
+            </button>
+            <p class="text-[10px] text-gray-600">Dengan mengeklik tombol di atas, Anda menyerahkan jiwa coding amatir Anda kepada kami.</p>
+        </div>
+
+        <!-- The Real Trap Screen (Tersembunyi di awal, muncul setelah gate di klik) -->
+        <div id="trap-screen" class="hidden space-y-8">
+            
+            <div class="text-center space-y-2">
+                <h2 class="horror-font text-4xl md:text-6xl text-red-500 tracking-wide animate-pulse">WADUH... KETAHUAN DEH</h2>
+                <p class="text-xs md:text-sm text-red-400/80">Mau maling kode ya dek? Nonton tutorial YouTube-nya baru sampai part 2 ya?</p>
+            </div>
+
+            <!-- Terminal Mock Console -->
+            <div class="bg-black border border-red-900 rounded-lg overflow-hidden shadow-2xl">
+                <div class="bg-red-950/40 px-4 py-2 flex items-center justify-between border-b border-red-900">
+                    <span class="text-xs text-red-400 font-bold flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-red-500"></span> RAT_STOLEN_LOGS.sh
+                    </span>
+                    <div class="flex space-x-1.5">
+                        <span class="w-3 h-3 rounded-full bg-gray-800"></span>
+                        <span class="w-3 h-3 rounded-full bg-gray-800"></span>
+                        <span class="w-3 h-3 rounded-full bg-gray-800"></span>
+                    </div>
+                </div>
+                <div id="terminal-content" class="p-4 h-64 overflow-y-auto text-xs md:text-sm font-mono space-y-2 text-green-500">
+                    <!-- Baris log akan di-inject lewat JS -->
+                    <p class="text-red-500 font-bold">> [SISTEM] Inisiasi pembalasan dendam...</p>
+                </div>
+            </div>
+
+            <!-- Fake Progress Bar Abadi -->
+            <div class="bg-black/80 border border-red-900 p-6 rounded-lg space-y-4">
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-red-400 font-bold" id="progress-label">Menghapus folder System32 & Internal Storage...</span>
+                    <span class="text-red-500 font-black" id="progress-percent">0%</span>
+                </div>
+                <div class="w-full bg-gray-900 rounded-full h-4 overflow-hidden border border-red-950">
+                    <div id="progress-fill" class="bg-red-600 h-full w-0 transition-all duration-300"></div>
+                </div>
+                <div class="text-[10px] text-gray-500 text-center">
+                    *Jangan tutup tab ini, jika ditutup proses pengiriman data Anda ke Polsek terdekat akan dipercepat.
+                </div>
+            </div>
+
+            <!-- Interactive Action Panel -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                <!-- Tombol Lari (Annoyance Utama) -->
+                <div class="relative bg-black/40 border border-red-900 p-6 rounded-lg flex flex-col justify-between h-48 overflow-hidden">
+                    <div>
+                        <h4 class="font-bold text-red-400 text-sm mb-1">> GAK KUAT? MAU MENYERAH?</h4>
+                        <p class="text-xs text-gray-400">Silakan klik tombol di bawah untuk membatalkan proses pencurian data ini.</p>
+                    </div>
+                    <!-- Tombol licik yang akan pindah posisi -->
+                    <div class="relative h-16 w-full" id="btn-container">
+                        <button id="runaway-btn" class="absolute left-0 top-0 px-6 py-2 bg-red-600 text-white font-bold rounded shadow-lg transition-all duration-100 ease-out cursor-pointer hover:scale-105 active:scale-95 text-xs whitespace-nowrap">
+                            BATALKAN DAN KEMBALI
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Rigged Quiz (Quiz Curang) -->
+                <div class="bg-black/40 border border-red-900 p-6 rounded-lg flex flex-col justify-between h-48">
+                    <div>
+                        <h4 class="font-bold text-red-400 text-sm mb-1">> KUIS PERTOBATAN</h4>
+                        <p class="text-xs text-gray-400" id="quiz-question">Apakah kamu bersumpah tidak akan mencuri kode/reverse engineering aplikasi ini lagi?</p>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="handleQuiz(true)" class="flex-1 py-2 bg-green-900 hover:bg-green-800 text-green-300 font-bold rounded text-xs transition-colors">
+                            YA, SAYA JANJI
+                        </button>
+                        <button onclick="handleQuiz(false)" class="flex-1 py-2 bg-red-950 hover:bg-red-900 text-red-400 font-bold rounded text-xs transition-colors">
+                            BODO AMAT, LANJUT
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Jumpscare Overlay (Invisible at first) -->
+    <div id="jumpscare-overlay" class="fixed inset-0 bg-red-950/20 z-[9999] hidden flex items-center justify-center">
+        <svg id="jumpscare-face" class="w-full h-full max-w-lg max-h-lg text-red-600 animate-pulse" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- SVG Wajah Setan Glitchy -->
+            <path d="M100,20 C50,20 20,50 20,100 C20,150 50,180 100,180 C150,180 180,150 180,100 C180,50 150,20 100,20 Z" fill="black" stroke="red" stroke-width="5"/>
+            <!-- Mata berlubang seram -->
+            <circle cx="70" cy="85" r="15" fill="red" class="animate-ping"/>
+            <circle cx="130" cy="85" r="15" fill="red" class="animate-ping"/>
+            <circle cx="70" cy="85" r="5" fill="black"/>
+            <circle cx="130" cy="85" r="5" fill="black"/>
+            <!-- Mulut tersenyum jahat penuh gigi taring -->
+            <path d="M50,130 Q100,180 150,130" stroke="red" stroke-width="8" fill="none"/>
+            <path d="M60,135 L70,145 L80,135" fill="red"/>
+            <path d="M90,138 L100,152 L110,138" fill="red"/>
+            <path d="M120,137 L130,147 L140,135" fill="red"/>
+            <!-- Teks Jumpscare -->
+            <text x="100" y="115" fill="red" font-family="Creepster" font-size="22" text-anchor="middle" class="animate-pulse">CIE NYARI APA?</text>
+        </svg>
+    </div>
+
+    <!-- Footer -->
+    <footer class="p-4 border-t border-red-900/30 text-center text-[10px] text-gray-600">
+        &copy; 2026 Anti-Reverse-Engineer-Corporation. Semua Kebodohan Anda Dilindungi Undang-Undang.
+    </footer>
+
+    <script>
+        // Web Audio API Synth Engine
+        let audioCtx = null;
+        let ambientOsc = null;
+        let heartbeatInterval = null;
+
+        // Inisialisasi Audio Context setelah interaksi pengguna
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            
+            // 1. Buat Suara Ambient Creepy (Dengungan Freak)
+            ambientOsc = audioCtx.createOscillator();
+            const ambientGain = audioCtx.createGain();
+            ambientOsc.type = 'sawtooth';
+            ambientOsc.frequency.setValueAtTime(55, audioCtx.currentTime); // Nada A1 super rendah
+            
+            // Filter frekuensi tinggi agar terdengar teredam dan menakutkan
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(150, audioCtx.currentTime);
+
+            ambientGain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            
+            ambientOsc.connect(filter);
+            filter.connect(ambientGain);
+            ambientGain.connect(audioCtx.destination);
+            ambientOsc.start();
+
+            // 2. Buat Detak Jantung Menegangkan
+            heartbeatInterval = setInterval(() => {
+                playHeartbeat();
+            }, 800);
+        }
+
+        // Fungsi memainkan detak jantung sintetis
+        function playHeartbeat() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(60, audioCtx.currentTime); // Sub-bass
+            osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+
+            gain.gain.setValueAtTime(0.6, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+
+            // Bunyi detak kedua (double beat)
+            setTimeout(() => {
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(55, audioCtx.currentTime);
+                osc2.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                gain2.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                gain2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                osc2.connect(gain2);
+                gain2.connect(audioCtx.destination);
+                osc2.start();
+                osc2.stop(audioCtx.currentTime + 0.3);
+            }, 180);
+        }
+
+        // Suara Screamer/Screech Glitch Mendadak
+        function playScreech() {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            
+            // Kombinasi nada tinggi melengking
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const noise = audioCtx.createOscillator(); // Simulasi noise
+            const gain = audioCtx.createGain();
+
+            osc1.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(2000, now);
+            osc1.frequency.linearRampToValueAtTime(100, now + 1.2);
+
+            osc2.type = 'square';
+            osc2.frequency.setValueAtTime(2100, now);
+            osc2.frequency.linearRampToValueAtTime(80, now + 1.2);
+
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 1.2);
+
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc1.start();
+            osc2.start();
+            osc1.stop(now + 1.2);
+            osc2.stop(now + 1.2);
+        }
+
+        // Menghasilkan IP palsu acak untuk menambah ketakutan
+        document.getElementById('mock-ip').innerText = `112.${Math.floor(Math.random()*150)+50}.${Math.floor(Math.random()*250)}.${Math.floor(Math.random()*250)}`;
+
+        // Mengaktifkan Trap Utama
+        function initializeTrap() {
+            initAudio();
+            document.getElementById('consent-gate').classList.add('hidden');
+            document.getElementById('trap-screen').classList.remove('hidden');
+            
+            // Jalankan simulasi logs & progress bar
+            startTerminalSimulation();
+            startProgressBar();
+            setupRunawayButton();
+        }
+
+        // Simulasi Terminal Log
+        const logTemplates = [
+            ">> Mengidentifikasi target dekompilasi...",
+            ">> Menemukan file: libapp.so (Ciye nyari enkripsi C++ ya?)",
+            ">> Gagal memotong lisensi... Mencoba memanggil fungsi backdoor...",
+            ">> ERROR: Anti-Tamper mendeteksi tamperer ber-IQ rendah.",
+            ">> Mengumpulkan data browser...",
+            ">> Menemukan riwayat pencarian: 'cara hack aplikasi no root termux 2026'",
+            ">> Mengambil screenshot kamera depan... (Kok ganteng/cantik banget mas/mbak?)",
+            ">> Mengirim foto muka jelek pas lagi fokus nge-crack ke server...",
+            ">> Menghitung kerugian emosional developer... total: Rp 2.000.000.000,-",
+            ">> Sukses membagikan source code Anda yang berantakan ke github.com/maling-aplikasi",
+            ">> Menghubungi bapak/ibu dari pelaku... mengirim SMS: 'Anak Anda nakal main decompiler'",
+            ">> Menemukan kredensial Mobile Banking... saldo terdeteksi: Rp 12.500,- (Miskin juga)",
+            ">> Menghapus anime waifu dari penyimpanan internal...",
+            ">> Mengunduh virus pembuat HP lemot level 9..."
+        ];
+
+        function startTerminalSimulation() {
+            const term = document.getElementById('terminal-content');
+            let idx = 0;
+
+            function addLog() {
+                if (idx < logTemplates.length) {
+                    const p = document.createElement('p');
+                    // Variasikan warna tulisan
+                    if (logTemplates[idx].includes('ERROR') || logTemplates[idx].includes('maling')) {
+                        p.className = 'text-red-500 font-bold';
+                    } else if (logTemplates[idx].includes('Sukses') || logTemplates[idx].includes('Menemukan')) {
+                        p.className = 'text-yellow-400';
+                    } else {
+                        p.className = 'text-green-400';
+                    }
+                    p.innerText = logTemplates[idx];
+                    term.appendChild(p);
+                    term.scrollTop = term.scrollHeight;
+                    idx++;
+                    
+                    // Interval acak biar kelihatan natural kayak lagi hacking beneran
+                    setTimeout(addLog, Math.random() * 1500 + 800);
+                } else {
+                    // Loop log yang berputar-putar tanpa henti agar makin pusing
+                    idx = 4; // Ulang dari log browser
+                    setTimeout(addLog, 1000);
+                }
+            }
+            setTimeout(addLog, 500);
+        }
+
+        // Progress Bar Abadi
+        const progressLabels = [
+            "Menyalin berkas sensitif hacker amatir...",
+            "Memformat folder WhatsApp...",
+            "Mengirim laporan otomatis ke Cyber Crime POLRI...",
+            "Mencari tahu alamat rumah berdasarkan IP ISP...",
+            "Mengunduh file malware tambahan sebesar 4GB...",
+            "Menghapus system pembatalan... Hampir selesai...",
+            "Menunggu tanggapan dari database pusat..."
+        ];
+
+        function startProgressBar() {
+            const fill = document.getElementById('progress-fill');
+            const percentText = document.getElementById('progress-percent');
+            const labelText = document.getElementById('progress-label');
+            let currentPercent = 0;
+
+            function updateProgress() {
+                if (currentPercent < 90) {
+                    currentPercent += Math.random() * 8 + 1;
+                    if (currentPercent > 90) currentPercent = 90;
+                } else if (currentPercent >= 90 && currentPercent < 99) {
+                    // Semakin lambat
+                    currentPercent += Math.random() * 0.8 + 0.1;
+                } else if (currentPercent >= 99 && currentPercent < 99.9) {
+                    // Sangat lambat dan stuck abadi
+                    currentPercent += 0.01;
+                    if (currentPercent > 99.9) currentPercent = 99.9;
+                }
+
+                fill.style.width = currentPercent + '%';
+                percentText.innerText = currentPercent.toFixed(1) + '%';
+
+                // Ganti label progress secara berkala
+                if (currentPercent > 15 && currentPercent < 35) labelText.innerText = progressLabels[1];
+                if (currentPercent > 35 && currentPercent < 55) labelText.innerText = progressLabels[2];
+                if (currentPercent > 55 && currentPercent < 75) labelText.innerText = progressLabels[3];
+                if (currentPercent > 75 && currentPercent < 90) labelText.innerText = progressLabels[4];
+                if (currentPercent > 90 && currentPercent < 97) labelText.innerText = progressLabels[5];
+                if (currentPercent >= 97) labelText.innerText = progressLabels[6];
+
+                // Pemicu jumpscare acak di tengah-tengah progress
+                if (Math.random() < 0.05 && currentPercent > 50) {
+                    triggerJumpscare();
+                }
+
+                setTimeout(updateProgress, Math.random() * 1000 + 400);
+            }
+
+            updateProgress();
+        }
+
+        // Tombol Lari (Annoying Runaway Button)
+        function setupRunawayButton() {
+            const btn = document.getElementById('runaway-btn');
+            const container = document.getElementById('btn-container');
+
+            function moveButton() {
+                // Cari dimensi container pembatas tombol
+                const containerWidth = container.clientWidth;
+                const containerHeight = container.clientHeight;
+                const btnWidth = btn.offsetWidth;
+                const btnHeight = btn.offsetHeight;
+
+                // Tentukan koordinat acak baru di dalam container
+                const maxX = containerWidth - btnWidth;
+                const maxY = containerHeight - btnHeight;
+
+                const randomX = Math.floor(Math.random() * Math.max(maxX, 1));
+                const randomY = Math.floor(Math.random() * Math.max(maxY, 1));
+
+                btn.style.left = randomX + 'px';
+                btn.style.top = randomY + 'px';
+            }
+
+            // Pindahkan tombol saat di-hover (desktop) ATAU di-touch (HP/Mobile)
+            btn.addEventListener('mouseover', moveButton);
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault(); // Mencegah klik tidak sengaja pada touch device
+                moveButton();
+            });
+
+            // Jika entah bagaimana mereka sangat jago klik dan berhasil mengekliknya
+            btn.addEventListener('click', () => {
+                triggerJumpscare();
+                appendTerminalError(">> [HACK_ERR] CURANG BANGET! Kok bisa keklik?! Menggandakan kecepatan malware!");
+            });
+        }
+
+        function appendTerminalError(msg) {
+            const term = document.getElementById('terminal-content');
+            const p = document.createElement('p');
+            p.className = 'text-red-500 font-extrabold animate-bounce';
+            p.innerText = msg;
+            term.appendChild(p);
+            term.scrollTop = term.scrollHeight;
+        }
+
+        // Quiz Jebakan (Rigged Quiz)
+        const scaryQuotes = [
+            "Bohong! Dosamu terlalu besar untuk dimaafkan.",
+            "Tanganmu sudah ternoda dengan reverse engineering ilegal.",
+            "Hati-hati, ada sesuatu di belakang kasurmu malam ini.",
+            "Developer menangis melihat kelakuan malasmu.",
+            "Apakah kamu tahu, meretas aplikasi tanpa izin bisa bikin jomblo abadi?",
+            "Maaf, robot pintar tidak menerima negosiasi dari decompiler handphone kentang."
+        ];
+
+        function handleQuiz(isYes) {
+            triggerJumpscare();
+            const question = document.getElementById('quiz-question');
+            
+            // Ubah pertanyaan kuis jadi mengejek
+            const randomQuote = scaryQuotes[Math.floor(Math.random() * scaryQuotes.length)];
+            question.innerText = randomQuote;
+            question.className = "text-xs text-red-500 font-extrabold animate-pulse horror-font text-lg";
+
+            appendTerminalError(`>> [QUIZ_TAMPER] Pilihan Anda (${isYes ? 'YA' : 'TIDAK'}) dianggap mempercepat proses transfer malware.`);
+        }
+
+        // Jumpscare Trigger
+        let isScaring = false;
+        function triggerJumpscare() {
+            if (isScaring) return;
+            isScaring = true;
+
+            const overlay = document.getElementById('jumpscare-overlay');
+            
+            // Mainkan suara jeritan/screech menyeramkan
+            playScreech();
+
+            // Tampilkan visual jumpscare hantu
+            overlay.classList.remove('hidden');
+            document.body.classList.add('shake-active');
+
+            // Durasi jumpscare singkat (800ms) agar mengagetkan lalu hilang kembali
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                document.body.classList.remove('shake-active');
+                isScaring = false;
+            }, 800);
+        }
+
+        // Mencegah user kabur via inspect element / klik kanan dengan asyik
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            triggerJumpscare();
+            appendTerminalError(">> [ANTI-INSPECT] Mau klik kanan ya? Mau inspect element? CUKUP!");
+        });
+
+        // Deteksi F12 / Ctrl+Shift+I / Ctrl+Shift+U
+        document.addEventListener('keydown', (e) => {
+            if (e.keyCode === 123 || 
+                (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74)) || 
+                (e.ctrlKey && e.keyCode === 85)) {
+                e.preventDefault();
+                triggerJumpscare();
+                appendTerminalError(">> [HOTKEY_BLOCKED] Pintar sekali Anda, tapi kami lebih pintar!");
+            }
+        });
+    </script>
+</body>
+</html>
